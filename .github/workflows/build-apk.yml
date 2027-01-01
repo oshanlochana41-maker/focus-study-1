@@ -1,0 +1,48 @@
+name: Build FOCUS APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out project
+        uses: actions/checkout@v4
+
+      - name: Arrange files
+        run: |
+          app_gradle=$(grep -l 'compileSdk' build*.gradle)
+          root_gradle=$(grep -l 'apply false' build*.gradle)
+          main=focus_android/app/src/main
+          mkdir -p $main/assets $main/java/com/focus/study
+          cp "$app_gradle" focus_android/app/build.gradle
+          cp "$root_gradle" focus_android/build.gradle
+          cp settings.gradle gradle.properties focus_android/
+          cp AndroidManifest.xml $main/
+          cp index.html $main/assets/
+          cp MainActivity.kt $main/java/com/focus/study/
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build debug APK
+        run: gradle assembleDebug
+        working-directory: focus_android
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: FOCUS-debug-apk
+          path: focus_android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
